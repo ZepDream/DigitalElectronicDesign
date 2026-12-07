@@ -75,6 +75,7 @@ void LCD_DrawRectangle(u16 x1, u16 y1, u16 x2, u16 y2, u16 color);
 void LCD_ShowChar(u16 x, u16 y, u16 fc, u16 bc, u8 num, u8 size, u8 mode);
 void LCD_ShowString(u16 x, u16 y, u16 fc, u16 bc, const char *p, u8 size, u8 mode);
 void LCD_ShowNum(u16 x, u16 y, u16 fc, u16 bc, u32 num, u8 len, u8 size);
+void LCD_ShowCharZoom(u16 x, u16 y, u16 fc, u16 bc, u8 num, u8 zoom);
 void LCD_ShowChinese(u16 x, u16 y, u16 fc, u16 bc, const char *p, u8 size, u8 mode);
 
 #endif

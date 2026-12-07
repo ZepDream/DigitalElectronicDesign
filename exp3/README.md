@@ -272,5 +272,12 @@ frame 11 : cmd=000b   slave_rx=000b   master_rx=3456
 - 课件里从机的 `tx_dat` 是 32 位、写成 `32'h01230123` 这种高低半字相同的值，而真正上总线的只有 16 位；本实验直接定义成 16 位（`0x0123`），数值和课件传的那 16 位一致，省掉永远发不出去的高半字。
 - 课件第 9 页提到“`cs` 和 `cs_tmp` 之间设计延迟，以确保……”：本实验把这个延迟做在主机侧——`CS` 拉低后先等半个周期再发第一个 SCK，从机有充分时间装载 `shifter_out`。
 - 从机没有复位脚：寄存器写了初值，MAX II 上电即为 0，`ModelSim` 也从 0 开始。
-- 源文件编码：`.c/.h` 为 GB2312（Keil 默认 ANSI），`.v/.do/.md` 为 UTF-8；`.bat` 注释用英文（cmd 按字节解析批处理）。
+- 源文件编码（重要，改错会导致乱码或编译失败）：
+  - **工作区（你磁盘上的文件）= GBK / CP936 / 无 BOM**：Quartus 的文本编辑器和 ModelSim 的编辑器都只按 Windows ANSI 解码，工作区放 UTF-8 时两个工具里中文注释全是乱码；
+  - **仓库（Git / GitHub）= UTF-8**：由 `.gitattributes` 里的 `working-tree-encoding=GBK` 自动转换，所以 GitHub 网页、Linux/macOS、别人的电脑上看到的都是正常的 UTF-8；
+  - 也就是说：**本地是 GBK、推上去是 UTF-8**，两边都对，不需要手工转码，改完直接 commit；
+  - **绝对不要加 BOM**：ModelSim 10.6e 的 `vlog` 会把 BOM 当非法字符，报 `vlog-13067 ... non-printable character 0xef`，编译失败；
+  - 限制：需要 Git ≥ 2.18；从 GitHub 下 ZIP 或用旧版 Git 拿到的是 UTF-8（在 Quartus 里会乱码）；这些文件里别写 emoji 等 GBK 表示不了的符号，否则 git 转换会失败；
+  - 自查：`python tools/rtl_encoding.py check`（工作区应全部 `gbk`），`fix` 可一键修正；
+  - `.c/.h` 为 GB2312（Keil 默认 ANSI）；`.bat` 注释用英文（cmd 按字节解析批处理）。
 - `Exp3_SPI.hex` 可直接烧；重新编译会覆盖它。`exp3.mpf` 被 ModelSim 打开一次后会写回绝对路径，需要时运行 `sim\make_project.bat` 重新生成。

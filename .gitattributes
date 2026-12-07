@@ -8,3 +8,22 @@
 *.v      text
 *.do     text
 *.mpf    text
+
+# =============================================================================
+#  编码：仓库里存 UTF-8，工作区（检出后）是 GBK
+# -----------------------------------------------------------------------------
+#  Quartus 的文本编辑器和 ModelSim 的编辑器都只按 Windows ANSI(CP936) 解码，
+#  工作区放 UTF-8 会在两个 EDA 工具里显示成乱码；
+#  但仓库里必须存 UTF-8，否则 GitHub 网页、Linux、macOS、别人的电脑上全是乱码。
+#  working-tree-encoding 让 git 在 checkout/commit 时自动转换，两边都满足：
+#    仓库(GitHub)  -> UTF-8
+#    工作区(本地)   -> GBK
+#  注意：
+#    * 需要 Git >= 2.18；用旧版 Git 或从 GitHub 下 ZIP 得到的是 UTF-8（Quartus 里会乱码）
+#    * 工作区这些文件必须保持 GBK，别用会强制存 UTF-8 的编辑器保存
+#    * GBK 表示不了的字符（emoji、部分生僻字/符号）会导致 git 转换失败，别往这些文件里放
+# =============================================================================
+*.v      working-tree-encoding=GBK
+*.do     working-tree-encoding=GBK
+*.qsf    working-tree-encoding=GBK
+*.sdc    working-tree-encoding=GBK

@@ -448,6 +448,40 @@ void LCD_ShowNum(u16 x, u16 y, u16 fc, u16 bc, u32 num, u8 len, u8 size)
     }
 }
 
+/* Show one 8x16 ASCII char magnified by an integer factor (1..8).
+   The 8*zoom x 16*zoom cell is filled with bc first, then every lit font
+   pixel becomes a zoom x zoom block of fc. */
+void LCD_ShowCharZoom(u16 x, u16 y, u16 fc, u16 bc, u8 num, u8 zoom)
+{
+    const unsigned char *font = (const unsigned char *)asc2_1608;
+    u16 w, h, px, py;
+    u8 row, t, temp;
+
+    if(num < ' ' || num > '~' || zoom == 0 || zoom > 8) return;
+
+    w = (u16)8 * zoom;
+    h = (u16)16 * zoom;
+    if((x + w) > lcddev.width || (y + h) > lcddev.height) return;
+
+    LCD_Fill(x, y, x + w - 1, y + h - 1, bc);
+
+    num -= ' ';
+    for(row = 0; row < 16; row++)
+    {
+        temp = font[(u16)num * 16 + row];
+        py = y + (u16)row * zoom;
+        for(t = 0; t < 8; t++)
+        {
+            if(temp & 0x01)
+            {
+                px = x + (u16)t * zoom;
+                LCD_Fill(px, py, px + zoom - 1, py + zoom - 1, fc);
+            }
+            temp >>= 1;
+        }
+    }
+}
+
 /*------------------------------- Text: Chinese -------------------------------*/
 static const typFNT_GB12 *LCD_FindCN12(const u8 *p)
 {

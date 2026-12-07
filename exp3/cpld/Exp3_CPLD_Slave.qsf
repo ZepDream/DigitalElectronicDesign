@@ -43,3 +43,5 @@ set_location_assignment PIN_61 -to cs
 set_location_assignment PIN_57 -to sck
 set_location_assignment PIN_55 -to mosi
 set_location_assignment PIN_53 -to miso
+
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"

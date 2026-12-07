@@ -4,7 +4,8 @@
   * @brief   4x4 matrix keypad scan (row drive low, column read with pull-up)
   * @note    Row order   : KEY8(PA7), KEY7(PA6), KEY6(PA5), KEY5(PA4)
   *          Column order: KEY4(PB11), KEY3(PB10), KEY2(PB1), KEY1(PB0)
-  *          key index   = row * 4 + column, giving 0..F row by row
+  *          position    = row * 4 + column, giving 0..15 in physical order
+  *          key char    = key_char[position], shown on the LCD as 0..9 / A..F
   ******************************************************************************
   */
 
@@ -20,13 +21,22 @@ static const u16 key_row_pin[4] = {GPIO_Pin_4, GPIO_Pin_5, GPIO_Pin_6, GPIO_Pin_
 /* PB11, PB10, PB1, PB0 = column 0..3 */
 static const u16 key_col_pin[4] = {GPIO_Pin_0, GPIO_Pin_1, GPIO_Pin_10, GPIO_Pin_11};
 
-/* Key labels shown on the LCD */
+/* Characters shown on the LCD, indexed by physical position (row * 4 + col)
+ *
+ *            col0  col1  col2  col3      <- KEY4  KEY3  KEY2  KEY1
+ *   row0        7     3     B     F      <- KEY8 (PA7)
+ *   row1        6     2     A     E      <- KEY7 (PA6)
+ *   row2        5     1     9     D      <- KEY6 (PA5)
+ *   row3        4     0     8     C      <- KEY5 (PA4)
+ *
+ * i.e. the 16 keys are numbered 0..15 in that order and printed as hex digits.
+ */
 static const char key_char[KEY_NUM] =
 {
-    '0', '1', '2', '3',
-    '4', '5', '6', '7',
-    '8', '9', 'A', 'B',
-    'C', 'D', 'E', 'F'
+    '7', '3', 'B', 'F',
+    '6', '2', 'A', 'E',
+    '5', '1', '9', 'D',
+    '4', '0', '8', 'C'
 };
 
 /* All rows high: no row is driven low, keypad consumes no current */
@@ -85,6 +95,7 @@ u8 KEY_IsPressed(void)
     return (mask != 0) ? 1 : 0;
 }
 
+/* Physical position 0..15 -> character shown for that key ('0'..'9','A'..'F') */
 char KEY_GetChar(u8 key)
 {
     if(key < KEY_NUM)
@@ -100,7 +111,8 @@ char KEY_GetChar(u8 key)
  *   1. drive row 0..3 low in turn and read the columns;
  *   2. once a low column is found, wait 10 ms and confirm it;
  *   3. wait until all keys are released, so one press returns once.
- * Returns 0..15, or KEY_NONE.
+ * Returns the physical position 0..15, or KEY_NONE.
+ * Use KEY_GetChar() to get the character shown for that key.
  */
 u8 KEY_Scan(void)
 {

@@ -23,6 +23,21 @@
 
 #include <stdint.h>
 
+/*----------------------------------------------------------------------------
+ * Arm Compiler 6 (armclang, __ARMCC_VERSION >= 6010050) 兼容处理
+ *
+ * 本文件是 CMSIS 4 的老版本：AC5 分支用的是 AC5 专有内嵌汇编语法
+ * (`__ASM uint32_t __get_PSP(void)`)，GCC 分支用的是 naked 函数里写 C 语句，
+ * 这两者在 armclang 下都编译不过（error: non-ASM statement in naked function）。
+ *
+ * 而 core_cm3.h 里已经把标准外设库真正会用到的寄存器访问函数做成了 static
+ * inline，本工程（含 FWLIB）也没有任何地方调用下面这些符号，所以用 AC6 时
+ * 直接跳过整个实现体，目标文件为空，工程结构保持不变。
+ *--------------------------------------------------------------------------*/
+#if defined(__ARMCC_VERSION) && (__ARMCC_VERSION >= 6010050)
+/* Arm Compiler 6: 无需实现，见上面的说明 */
+#else
+
 /* define compiler specific symbols */
 #if defined ( __CC_ARM   )
   #define __ASM            __asm                                      /*!< asm keyword for ARM Compiler          */
@@ -782,3 +797,5 @@ uint32_t __STREXW(uint32_t value, uint32_t *addr)
  */
 
 #endif
+
+#endif /* __ARMCC_VERSION >= 6010050 : Arm Compiler 6 skips the body above */
