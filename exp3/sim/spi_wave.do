@@ -1,35 +1,35 @@
 #=============================================================================
-# spi_wave.do â€”â€” å›ç¯ä»¿çœŸçš„æ³¢å½¢çª—å£è®¾ç½®
-#   ç”¨æ³•ï¼šåœ¨ ModelSim é‡Œç¼–è¯‘ã€åŠ è½½ tb_spi_top ä¹‹åæ‰§è¡Œ
+# spi_wave.do ¡ª¡ª »Ø»··ÂÕæµÄ²¨ĞÎ´°¿ÚÉèÖÃ
+#   ÓÃ·¨£ºÔÚ ModelSim Àï±àÒë¡¢¼ÓÔØ tb_spi_top Ö®ºóÖ´ĞĞ
 #       do spi_wave.do
 #       run -all
-#   è¿è¡Œ run_gui.bat ä¼šè‡ªåŠ¨æ‰§è¡Œè¿™ä¸¤æ­¥ã€‚
+#   ÔËĞĞ run_gui.bat »á×Ô¶¯Ö´ĞĞÕâÁ½²½¡£
 #
-#   ä¿¡å·åˆ†ä¸‰ç»„ï¼šæ—¶é’Ÿã€SPI æ€»çº¿ã€ä¸»æœº/ä»æœºå†…éƒ¨ã€‚
-#   æ€»çº¿æ˜¯â€œç°è±¡â€ï¼Œç§»ä½å¯„å­˜å™¨å’Œè¾¹æ²¿è„‰å†²æ˜¯â€œåŸå› â€ã€‚
+#   ĞÅºÅ·ÖÈı×é£ºÊ±ÖÓ¡¢SPI ×ÜÏß¡¢Ö÷»ú/´Ó»úÄÚ²¿¡£
+#   ×ÜÏßÊÇ¡°ÏÖÏó¡±£¬ÒÆÎ»¼Ä´æÆ÷ºÍ±ßÑØÂö³åÊÇ¡°Ô­Òò¡±¡£
 #=============================================================================
 onerror {resume}
 quietly WaveActivateNextPane {} 0
 
-# ---- ç¬¬ä¸€ç»„ï¼šæ—¶é’Ÿ ----
+# ---- µÚÒ»×é£ºÊ±ÖÓ ----
 add wave -noupdate -divider {Clock}
 add wave -noupdate /tb_spi_top/clk
 
-# ---- ç¬¬äºŒç»„ï¼šSPI æ€»çº¿ï¼ˆå››æ ¹çº¿ï¼Œä¸»æœºå’Œä»æœºå…±ç”¨ï¼‰----
+# ---- µÚ¶ş×é£ºSPI ×ÜÏß£¨ËÄ¸ùÏß£¬Ö÷»úºÍ´Ó»ú¹²ÓÃ£©----
 add wave -noupdate -divider {SPI Bus}
 add wave -noupdate /tb_spi_top/cs
 add wave -noupdate /tb_spi_top/sck
 add wave -noupdate /tb_spi_top/mosi
 add wave -noupdate /tb_spi_top/miso
 
-# ---- ç¬¬ä¸‰ç»„ï¼šä¸»æœºï¼ˆä»¿çœŸæ¨¡å‹ï¼‰----
+# ---- µÚÈı×é£ºÖ÷»ú£¨·ÂÕæÄ£ĞÍ£©----
 add wave -noupdate -divider {Master}
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/tx_dat
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/rx_dat
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/cmd_now
 
-# ---- ç¬¬å››ç»„ï¼šä»æœºè¾¹æ²¿æ£€æµ‹ ----
-# å››ä¸ªè„‰å†²éƒ½æ˜¯ä¸€ä¸ªæ—¶é’Ÿå®½ï¼Œè¯´æ˜ä¸€ä¸ªçœŸå®è¾¹æ²¿åªè¢«å“åº”ä¸€æ¬¡
+# ---- µÚËÄ×é£º´Ó»ú±ßÑØ¼ì²â ----
+# ËÄ¸öÂö³å¶¼ÊÇÒ»¸öÊ±ÖÓ¿í£¬ËµÃ÷Ò»¸öÕæÊµ±ßÑØÖ»±»ÏìÓ¦Ò»´Î
 add wave -noupdate -divider {Slave / edge}
 add wave -noupdate /tb_spi_top/dut/u_slave/cs_tmp
 add wave -noupdate /tb_spi_top/dut/u_slave/sck_tmp
@@ -38,7 +38,7 @@ add wave -noupdate /tb_spi_top/dut/u_slave/cs_rise
 add wave -noupdate /tb_spi_top/dut/u_slave/sck_fall
 add wave -noupdate /tb_spi_top/dut/u_slave/sck_rise
 
-# ---- ç¬¬äº”ç»„ï¼šä»æœºçš„ç§»ä½å¯„å­˜å™¨ä¸æ”¶å‘æ•°æ® ----
+# ---- µÚÎå×é£º´Ó»úµÄÒÆÎ»¼Ä´æÆ÷ÓëÊÕ·¢Êı¾İ ----
 add wave -noupdate -divider {Slave / shifter}
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_slave/shifter_in
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_slave/shifter_out

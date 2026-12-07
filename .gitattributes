@@ -10,20 +10,15 @@
 *.mpf    text
 
 # =============================================================================
-#  编码：仓库里存 UTF-8，工作区（检出后）是 GBK
+#  编码约定（简单版，仓库和工作区完全一样，git 不做任何转码）
 # -----------------------------------------------------------------------------
-#  Quartus 的文本编辑器和 ModelSim 的编辑器都只按 Windows ANSI(CP936) 解码，
-#  工作区放 UTF-8 会在两个 EDA 工具里显示成乱码；
-#  但仓库里必须存 UTF-8，否则 GitHub 网页、Linux、macOS、别人的电脑上全是乱码。
-#  working-tree-encoding 让 git 在 checkout/commit 时自动转换，两边都满足：
-#    仓库(GitHub)  -> UTF-8
-#    工作区(本地)   -> GBK
-#  注意：
-#    * 需要 Git >= 2.18；用旧版 Git 或从 GitHub 下 ZIP 得到的是 UTF-8（Quartus 里会乱码）
-#    * 工作区这些文件必须保持 GBK，别用会强制存 UTF-8 的编辑器保存
-#    * GBK 表示不了的字符（emoji、部分生僻字/符号）会导致 git 转换失败，别往这些文件里放
+#  * .v / .do / .qsf / .sdc  ->  GBK(CP936)，无 BOM
+#      ModelSim 10.6e 和 Quartus 17.1 的编辑器只按 Windows ANSI 解码，
+#      UTF-8 的中文注释在这两个软件里会显示成乱码，所以源码统一用 GBK。
+#      代价：GitHub 网页上看这些文件的中文注释是乱码，本地工具里正常。
+#  * .md / .txt  ->  UTF-8，GitHub 网页要能正常显示文档。
+#  * .c / .h     ->  不动（Keil 用 UTF-8 打开即可）。
+#  * 都不要加 BOM：ModelSim 的 vlog 会把 BOM 当非法字符报 vlog-13067。
+#
+#  自检：python tools/rtl_encoding.py check
 # =============================================================================
-*.v      working-tree-encoding=GBK
-*.do     working-tree-encoding=GBK
-*.qsf    working-tree-encoding=GBK
-*.sdc    working-tree-encoding=GBK

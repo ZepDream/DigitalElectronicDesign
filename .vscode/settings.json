@@ -1,25 +1,16 @@
 {
-  // 编码策略：仓库存 UTF-8，工作区是 GBK（见 .gitattributes 的 working-tree-encoding）。
-  //   Quartus 和 ModelSim 的编辑器都只按 Windows ANSI(CP936) 解码，
-  //   所以工作区必须是 GBK，否则两个 EDA 工具里中文注释全是乱码。
-  //   Git 在 commit/checkout 时自动在 GBK <-> UTF-8 之间转换，
-  //   所以 GitHub 网页和 Linux/macOS 上看到的仍是 UTF-8。
-  //   注意：绝对不要加 BOM —— ModelSim 10.6e 的 vlog 会报 vlog-13067，编译失败。
-  "[verilog]": {
-    "files.encoding": "gbk"
-  },
-  "[systemverilog]": {
-    "files.encoding": "gbk"
-  },
-  // .do 是 Tcl；.qsf/.sdc 其实也是 Tcl 语法（# 注释 + set_xxx_assignment），
-  // 统一按 tcl 打开，语法高亮和编码都正确
-  "[tcl]": {
-    "files.encoding": "gbk"
-  },
+  // 编码约定：源码 GBK，文档 UTF-8（详见 .gitattributes）
+  //   ModelSim 10.6e / Quartus 17.1 的编辑器只按 Windows ANSI 解码，
+  //   所以 .v/.do/.qsf/.sdc 必须是 GBK，否则这两个软件里中文注释是乱码。
+  //   绝对不要加 BOM：ModelSim 的 vlog 会报 vlog-13067 编译失败。
+  "[verilog]": { "files.encoding": "gbk" },
+  "[systemverilog]": { "files.encoding": "gbk" },
+  // .do/.qsf/.sdc 本质是 Tcl，统一按 tcl 打开，编码和语法高亮都对
+  "[tcl]": { "files.encoding": "gbk" },
   "files.associations": {
     "*.qsf": "tcl",
     "*.sdc": "tcl"
   },
-  // .md / .txt 等保持 UTF-8，不要全局改成 gbk
+  // .md / .txt / .c / .h 保持 UTF-8
   "files.autoGuessEncoding": false
 }
