@@ -10,15 +10,20 @@
 *.mpf    text
 
 # =============================================================================
-#  编码约定（简单版，仓库和工作区完全一样，git 不做任何转码）
+#  编码约定：全部 UTF-8，无 BOM（仓库和工作区完全一致，git 不做转码）
 # -----------------------------------------------------------------------------
-#  * .v / .do / .qsf / .sdc  ->  GBK(CP936)，无 BOM
-#      ModelSim 10.6e 和 Quartus 17.1 的编辑器只按 Windows ANSI 解码，
-#      UTF-8 的中文注释在这两个软件里会显示成乱码，所以源码统一用 GBK。
-#      代价：GitHub 网页上看这些文件的中文注释是乱码，本地工具里正常。
-#  * .md / .txt  ->  UTF-8，GitHub 网页要能正常显示文档。
-#  * .c / .h     ->  不动（Keil 用 UTF-8 打开即可）。
-#  * 都不要加 BOM：ModelSim 的 vlog 会把 BOM 当非法字符报 vlog-13067。
+#  实测结论（2026-12-07，本机 Quartus 17.1.0 + ModelSim SE-64 10.6e）：
+#  * Quartus 的编辑器按 UTF-8 解码 —— GBK 文件在里面显示成 "?" 方框。
+#  * ModelSim 启动时 Tcl 编码是 iso8859-1（不是 cp936），
+#    GBK 文件里的中文显示成 "¡£" 这类 Latin-1 乱码。
+#    用 exp3/sim/modelsim.tcl 指定 PrefSource(encoding)=utf-8 后，
+#    源窗口改为按 UTF-8 解码。
+#  所以源码统一 UTF-8：Quartus 原生支持，ModelSim 靠 modelsim.tcl 指定。
+#
+#  * 绝对不要加 BOM：ModelSim 的 vlog 会报
+#    "vlog-13067 ... non-printable character 0xef"，编译失败。
+#  * 启动 ModelSim 请用 exp3\sim 下的脚本（会自动加载 modelsim.tcl），
+#    或设置环境变量 MODELSIM_TCL 指向 exp3\sim\modelsim.tcl。
 #
 #  自检：python tools/rtl_encoding.py check
 # =============================================================================

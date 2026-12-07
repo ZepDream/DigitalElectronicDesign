@@ -1,16 +1,16 @@
 {
-  // 编码约定：源码 GBK，文档 UTF-8（详见 .gitattributes）
-  //   ModelSim 10.6e / Quartus 17.1 的编辑器只按 Windows ANSI 解码，
-  //   所以 .v/.do/.qsf/.sdc 必须是 GBK，否则这两个软件里中文注释是乱码。
-  //   绝对不要加 BOM：ModelSim 的 vlog 会报 vlog-13067 编译失败。
-  "[verilog]": { "files.encoding": "gbk" },
-  "[systemverilog]": { "files.encoding": "gbk" },
-  // .do/.qsf/.sdc 本质是 Tcl，统一按 tcl 打开，编码和语法高亮都对
-  "[tcl]": { "files.encoding": "gbk" },
+  // 编码约定：全部 UTF-8 无 BOM（详见 .gitattributes）
+  //   Quartus 17.1 原生按 UTF-8 解码；
+  //   ModelSim 10.6e 默认是 iso8859-1，靠 sim/modelsim.tcl 里的
+  //   PrefSource(encoding)=utf-8 指定，所以用项目自带脚本启动它。
+  //   绝对不要存成 BOM：ModelSim 的 vlog 会报 vlog-13067，编译失败。
+  "[verilog]": { "files.encoding": "utf8" },
+  "[systemverilog]": { "files.encoding": "utf8" },
+  // .do/.qsf/.sdc 本质是 Tcl，统一按 tcl 打开，语法高亮正确
+  "[tcl]": { "files.encoding": "utf8" },
   "files.associations": {
     "*.qsf": "tcl",
     "*.sdc": "tcl"
   },
-  // .md / .txt / .c / .h 保持 UTF-8
   "files.autoGuessEncoding": false
 }

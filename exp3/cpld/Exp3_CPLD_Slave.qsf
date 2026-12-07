@@ -1,18 +1,18 @@
 # =============================================================================
-#  Exp3_CPLD_Slave.qsf ¡ª¡ª EPM240T100C5£¨MAX II£©SPI ´Ó»ú
+#  Exp3_CPLD_Slave.qsf â€”â€” EPM240T100C5ï¼ˆMAX IIï¼‰SPI ä»æœº
 #
-#  Òı½ÅÀ´Ô´£ºEPM240T100C5Ó²¼şÁ¬½Ó.txt
+#  å¼•è„šæ¥æºï¼šEPM240T100C5ç¡¬ä»¶è¿æ¥.txt
 #     SPI_CS   IO61  PIN_61   <- STM32 PC13
 #     SPI_SCK  IO57  PIN_57   <- STM32 PC14
 #     SPI_MOSI IO55  PIN_55   <- STM32 PC15
 #     SPI_MISO IO53  PIN_53   -> STM32 PA0
 #
-#  ¡¾clk Òı½ÅĞèÒªÄã×Ô¼ºÈ·ÈÏ¡¿
-#     ²»Í¬ EPM240 ¿ª·¢°åµÄ¾§Õñ½Ó·¨²»Ò»Ñù£¨³£¼ûÊÇ PIN_12 µÄÈ«¾ÖÊ±ÖÓ½Å£©£¬
-#     ±¾ÎÄ¼şÏÈ°´ PIN_12 Ğ´¡£´ò¿ª Quartus ºóµ½ Assignments > Pin Planner
-#     ÀïºË¶ÔÒ»ÏÂ clk µ½µ×½ÓÔÚÄÄ¸öÒı½Å£¬¸ÄÁËÖØĞÂ±àÒë¼´¿É¡£
-#     Èç¹û°åÉÏ²»ÊÇ 50 MHz ¾§ÕñÒ²ÄÜÖ±½ÓÅÜ£º´Ó»úÖ»¼ì²â SCK ±ßÑØ£¬
-#     Âß¼­ÓëÊ±ÖÓÆµÂÊÎŞ¹Ø£¬ÆµÂÊ¸ßÒ»Ğ©Ö»ÊÇÍ¬²½ÓàÁ¿¸ü´ó¡£
+#  ã€clk å¼•è„šéœ€è¦ä½ è‡ªå·±ç¡®è®¤ã€‘
+#     ä¸åŒ EPM240 å¼€å‘æ¿çš„æ™¶æŒ¯æ¥æ³•ä¸ä¸€æ ·ï¼ˆå¸¸è§æ˜¯ PIN_12 çš„å…¨å±€æ—¶é’Ÿè„šï¼‰ï¼Œ
+#     æœ¬æ–‡ä»¶å…ˆæŒ‰ PIN_12 å†™ã€‚æ‰“å¼€ Quartus ååˆ° Assignments > Pin Planner
+#     é‡Œæ ¸å¯¹ä¸€ä¸‹ clk åˆ°åº•æ¥åœ¨å“ªä¸ªå¼•è„šï¼Œæ”¹äº†é‡æ–°ç¼–è¯‘å³å¯ã€‚
+#     å¦‚æœæ¿ä¸Šä¸æ˜¯ 50 MHz æ™¶æŒ¯ä¹Ÿèƒ½ç›´æ¥è·‘ï¼šä»æœºåªæ£€æµ‹ SCK è¾¹æ²¿ï¼Œ
+#     é€»è¾‘ä¸æ—¶é’Ÿé¢‘ç‡æ— å…³ï¼Œé¢‘ç‡é«˜ä¸€äº›åªæ˜¯åŒæ­¥ä½™é‡æ›´å¤§ã€‚
 # =============================================================================
 
 set_global_assignment -name FAMILY "MAX II"
@@ -21,12 +21,12 @@ set_global_assignment -name TOP_LEVEL_ENTITY spi_slave
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 17.1
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 
-# ---------------------------- Ô´ÎÄ¼ş -----------------------------------------
+# ---------------------------- æºæ–‡ä»¶ -----------------------------------------
 set_global_assignment -name VERILOG_FILE ../rtl/spi_slave.v
 set_global_assignment -name SDC_FILE Exp3_CPLD_Slave.sdc
 
-# ---------------------------- Æ÷¼şÑ¡Ïî ---------------------------------------
-# ÉÏµç¼´ÓÃ£¬²»×ö¡°Î´ÓÃÒı½ÅÈõÉÏÀ­¡±£¬¼õÉÙĞü¿Õ½ÅµÄ¸ÉÈÅ
+# ---------------------------- å™¨ä»¶é€‰é¡¹ ---------------------------------------
+# ä¸Šç”µå³ç”¨ï¼Œä¸åšâ€œæœªç”¨å¼•è„šå¼±ä¸Šæ‹‰â€ï¼Œå‡å°‘æ‚¬ç©ºè„šçš„å¹²æ‰°
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
 set_global_assignment -name ENABLE_INIT_DONE_OUTPUT OFF
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to clk
@@ -35,13 +35,14 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to sck
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to mosi
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to miso
 
-# ---------------------------- Òı½Å·ÖÅä ---------------------------------------
-# clk  : 50 MHz ¾§Õñ£¬Çë°´°å¿¨ºË¶ÔÊµ¼ÊÒı½Å
+# ---------------------------- å¼•è„šåˆ†é… ---------------------------------------
+# clk  : 50 MHz æ™¶æŒ¯ï¼Œè¯·æŒ‰æ¿å¡æ ¸å¯¹å®é™…å¼•è„š
 set_location_assignment PIN_12 -to clk
-# ÒÔÏÂËÄ¸ö½ÅÓë EPM240T100C5Ó²¼şÁ¬½Ó.txt Ò»ÖÂ
+# ä»¥ä¸‹å››ä¸ªè„šä¸ EPM240T100C5ç¡¬ä»¶è¿æ¥.txt ä¸€è‡´
 set_location_assignment PIN_61 -to cs
 set_location_assignment PIN_57 -to sck
 set_location_assignment PIN_55 -to mosi
 set_location_assignment PIN_53 -to miso
 
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS_NO_OUTPUT_GND "AS INPUT TRI-STATED"
+set_global_assignment -name LAST_QUARTUS_VERSION "17.1.0 Standard Edition"

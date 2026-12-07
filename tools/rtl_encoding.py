@@ -1,18 +1,20 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""RTL 源码编码自检 / 修正小工具。
+"""源码编码自检 / 修正小工具。
 
-编码约定（仓库和工作区完全一样，git 不做转码）：
-  * .v / .do / .qsf / .sdc  ->  GBK(CP936)，无 BOM
-      ModelSim 10.6e 和 Quartus 17.1 的编辑器只按 Windows ANSI 解码，
-      UTF-8 的中文注释在这两个软件里会显示成乱码。
-  * .md / .txt              ->  UTF-8，GitHub 网页要能正常显示。
+编码约定：全部 UTF-8，无 BOM（仓库和工作区一致，git 不转码）。
+
+为什么是 UTF-8（本机实测，2026-12-07）：
+  * Quartus 17.1 的编辑器按 UTF-8 解码，GBK 文件在里面显示成方框。
+  * ModelSim SE-64 10.6e 启动时 Tcl 编码是 iso8859-1（不是 cp936），
+    GBK 中文会显示成 "¡£" 这类 Latin-1 乱码；由 exp3/sim/modelsim.tcl 里的
+    PrefSource(encoding)=utf-8 让源窗口按 UTF-8 解码。
   * 绝对不要加 BOM：ModelSim 的 vlog 会把 BOM 当非法字符，
     报 "vlog-13067 ... non-printable character 0xef"，编译失败。
 
 用法：
-  python tools/rtl_encoding.py check    # 检查上述源码文件是否 GBK 无 BOM
-  python tools/rtl_encoding.py fix      # 把 UTF-8/BOM 的文件转成 GBK 无 BOM（转完要提交）
+  python tools/rtl_encoding.py check    # 检查源码是否为 UTF-8 无 BOM
+  python tools/rtl_encoding.py fix      # 把 GBK/BOM 的文件转成 UTF-8 无 BOM（转完要提交）
 """
 
 import os
@@ -34,19 +36,17 @@ def iter_files():
 
 
 def detect(raw):
-    """返回 (编码名, 是否合规)。合规 = GBK 无 BOM（纯 ASCII 也算合规）。"""
+    """返回 (编码名, 是否合规)。合规 = UTF-8 无 BOM（纯 ASCII 也算合规）。"""
     if raw[:3] == BOM:
         return "utf-8-bom", False
-    if all(b < 128 for b in raw):
-        return "ascii", True
     try:
         raw.decode("utf-8")
-        return "utf-8", False          # 能按 UTF-8 解出来 -> 这两个软件里会乱码
+        return ("ascii" if all(b < 128 for b in raw) else "utf-8"), True
     except UnicodeDecodeError:
         pass
     try:
         raw.decode("gbk")
-        return "gbk", True
+        return "gbk", False            # GBK：Quartus 和 ModelSim 里都会乱码
     except UnicodeDecodeError:
         return "unknown", False
 
@@ -59,7 +59,7 @@ def cmd_check():
         if not ok:
             bad += 1
         print("%s %-52s %s" % ("OK " if ok else "!! ", os.path.relpath(path, ROOT), enc))
-    print("\n共 %d 个文件，%d 个不合规（应为 GBK 无 BOM）" % (len(files), bad))
+    print("\n共 %d 个文件，%d 个不合规（应为 UTF-8 无 BOM）" % (len(files), bad))
     if bad:
         print("执行 `python tools/rtl_encoding.py fix` 可一键修正，修完记得提交。")
     return 0 if bad == 0 else 1
@@ -72,20 +72,15 @@ def cmd_fix():
         if ok:
             print("skip %-52s %s" % (os.path.relpath(path, ROOT), enc))
             continue
-        if raw[:3] == BOM:
+        if enc == "utf-8-bom":
             text = raw[3:].decode("utf-8")
-        elif enc == "utf-8":
-            text = raw.decode("utf-8")
+        elif enc == "gbk":
+            text = raw.decode("gbk")
         else:
             print("!!   %-52s 无法识别编码，请手工处理" % os.path.relpath(path, ROOT))
             continue
-        try:
-            data = text.encode("gbk")
-        except UnicodeEncodeError as e:
-            print("!!   %-52s 含 GBK 表示不了的字符：%s" % (os.path.relpath(path, ROOT), e))
-            continue
-        open(path, "wb").write(data)
-        print("done %-52s %s -> gbk" % (os.path.relpath(path, ROOT), enc))
+        open(path, "wb").write(text.encode("utf-8"))
+        print("done %-52s %s -> utf-8" % (os.path.relpath(path, ROOT), enc))
     return 0
 
 

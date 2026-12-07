@@ -272,10 +272,10 @@ frame 11 : cmd=000b   slave_rx=000b   master_rx=3456
 - 课件里从机的 `tx_dat` 是 32 位、写成 `32'h01230123` 这种高低半字相同的值，而真正上总线的只有 16 位；本实验直接定义成 16 位（`0x0123`），数值和课件传的那 16 位一致，省掉永远发不出去的高半字。
 - 课件第 9 页提到“`cs` 和 `cs_tmp` 之间设计延迟，以确保……”：本实验把这个延迟做在主机侧——`CS` 拉低后先等半个周期再发第一个 SCK，从机有充分时间装载 `shifter_out`。
 - 从机没有复位脚：寄存器写了初值，MAX II 上电即为 0，`ModelSim` 也从 0 开始。
-- 源文件编码（改错会导致乱码或编译失败），只有两种，按文件类型固定：
-  - **`.v` / `.do` / `.qsf` / `.sdc` = GBK（CP936），无 BOM**。ModelSim 10.6e 和 Quartus 17.1 的编辑器只按 Windows ANSI 解码，放 UTF-8 这两个软件里中文注释就是乱码。本地和仓库存的都是 GBK，git 不做任何转码；
-  - **`.md` / `.txt` = UTF-8**，GitHub 网页要能正常显示文档；`.c` / `.h` 保持原样，Keil 里选 UTF-8 打开即可；
+- 源文件编码：**全部 UTF-8，无 BOM**，仓库和工作区一致，git 不做任何转码。
+  - Quartus 17.1 的编辑器本身按 UTF-8 解码，UTF-8 中文注释显示正常；
+  - ModelSim SE-64 10.6e 启动时 Tcl 编码是 `iso8859-1`（不是 cp936），默认会把中文显示成 `¡£` 这类乱码，因此 `sim/modelsim.tcl` 里设置了 `PrefSource(encoding) = "utf-8"` 和 `encoding system utf-8`。**用 `run_sim.bat` / `run_gui.bat` / `open_project.bat` 启动**（它们会先 `cd` 到 `sim`，ModelSim 启动时会自动加载这个文件）；如果直接双击 ModelSim 图标，则需要设环境变量 `MODELSIM_TCL` 指向 `exp3\sim\modelsim.tcl`；
   - **绝对不要加 BOM**：ModelSim 的 `vlog` 会把 BOM 当非法字符，报 `vlog-13067 ... non-printable character 0xef`，编译失败；
-  - 自查：`python tools/rtl_encoding.py check`（源码应全部 `gbk`）；VS Code 用 `.vscode/settings.json` 里配的编码打开，别在别的编辑器里另存成 UTF-8；
-  - 代价：GitHub 网页上这些源码文件的中文注释是乱码，本地 ModelSim / Quartus 里正常。
+  - `.c` / `.h` 保持原样，Keil 里用 UTF-8 打开；
+  - 自查：`python tools/rtl_encoding.py check`（应全部 `utf-8`），`fix` 可把 GBK/BOM 的转回来。
 - `Exp3_SPI.hex` 可直接烧；重新编译会覆盖它。`exp3.mpf` 被 ModelSim 打开一次后会写回绝对路径，需要时运行 `sim\make_project.bat` 重新生成。
