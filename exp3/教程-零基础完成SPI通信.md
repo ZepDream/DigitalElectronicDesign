@@ -10,27 +10,19 @@
 双击 `exp3\sim\run_sim.bat`：
 
 ```text
-frame  0 : cmd=0000   slave_rx=0000   master_rx=0000
-frame  1 : cmd=0001   slave_rx=0001   master_rx=0123
-frame  2 : cmd=0002   slave_rx=0002   master_rx=abab
-frame  3 : cmd=0003   slave_rx=0003   master_rx=abab
-frame  4 : cmd=0004   slave_rx=0004   master_rx=abab
-frame  5 : cmd=0005   slave_rx=0005   master_rx=1234
-frame  6 : cmd=0006   slave_rx=0006   master_rx=abab
-frame  7 : cmd=0007   slave_rx=0007   master_rx=abab
-frame  8 : cmd=0008   slave_rx=0008   master_rx=abab
-frame  9 : cmd=0009   slave_rx=0009   master_rx=2345
-frame 10 : cmd=000a   slave_rx=000a   master_rx=abab
-frame 11 : cmd=000b   slave_rx=000b   master_rx=3456
+frame  0 : cmd=0000   master_rx=0001   expect=0001   OK
+frame  1 : cmd=0001   master_rx=0002   expect=0002   OK
+frame  2 : cmd=0002   master_rx=0003   expect=0003   OK
+...
+frame 11 : cmd=000b   master_rx=000c   expect=000c   OK
+RESULT: PASS - 12 frames checked, 0 errors
 ```
 
-- `cmd`：主机这一帧发的内容，每帧自加 1；
-- `slave_rx`：从机收到的，必须等于 `cmd`；
-- `master_rx`：主机收回来的，是从机对**上一条**命令的应答。
+- `cmd`：主机这一条命令，逐条自加 1；
+- `master_rx`：主机在紧接着的读帧里收回的响应，恒等于 `cmd + 1`；
+- `expect` / `OK`：testbench 逐条自检查，12 条全对。
 
-第 1 帧收到 `0123`（命令 `0000` 的答案），第 5 帧收到 `1234`（命令 `0004` 的答案）……这就是课件里“从机收到 0、4、8、a 时返回不同数据”。
-
-要看波形就双击 `run_gui.bat`。
+每条命令都是“写一帧 + 紧跟一帧读”，响应不再隔着别的命令。要看波形就双击 `run_gui.bat`。
 
 ---
 
@@ -65,7 +57,7 @@ wire sck_rise = ~sck_tmp &  sck;
 ```verilog
 if (cs_fall) begin
     shifter_in  <= 16'h0000;
-    shifter_out <= tx_dat;                      // 装上上一帧算好的响应
+    shifter_out <= tx_dat;                      // 装上写帧算好的 cmd+1
     bit_cnt     <= 5'd0;
 end
 else begin
@@ -87,22 +79,16 @@ end
 assign miso = shifter_out[15];
 ```
 
-### 2.4 查表应答
+### 2.4 立即算出响应 cmd+1
 
 ```verilog
 if (cs_rise) begin
-    rx_dat <= shifter_in;                       // 锁存这一帧收到的命令
-    case (shifter_in)
-        16'h0000: tx_dat <= 16'h0123;
-        16'h0004: tx_dat <= 16'h1234;
-        16'h0008: tx_dat <= 16'h2345;
-        16'h000A: tx_dat <= 16'h3456;
-        default : tx_dat <= 16'hABAB;
-    endcase
+    rx_dat <= shifter_in;                       // 锁存写帧收到的命令
+    tx_dat <= shifter_in + 16'd1;               // 立刻算出响应 cmd+1
 end
 ```
 
-**为什么用 `shifter_in` 而不是 `rx_dat`**：`rx_dat <= shifter_in` 要等这一拍结束才生效，同一拍读 `rx_dat` 拿到的是旧值，响应就会再多晚一帧。
+用 `shifter_in` 而不是 `rx_dat`：`rx_dat <= shifter_in` 要等这一拍结束才生效，同一拍读 `rx_dat` 拿到的是旧值。写帧 CS 上升沿算好 `cmd+1` 后，下一次 CS 拉低（读帧）就把它装进 `shifter_out` 发出去，所以每个命令都能在自己的读帧里拿到响应。
 
 ### 2.5 为什么没有复位
 
@@ -122,7 +108,7 @@ MAX II 的寄存器上电为 0，代码里又给了初值（`reg [15:0] shifter_
    | `mosi` | `PIN_55` |
    | `miso` | `PIN_53` |
 
-4. `Processing → Start Compilation`（Ctrl+L）。本设计占 **57/240 个逻辑单元（24%）**，50 MHz 下 setup 裕量 +10.3 ns；
+4. `Processing → Start Compilation`（Ctrl+L）。本设计占 **59/240 个逻辑单元（25%）**，50 MHz 下 setup 裕量 +11.0 ns；
 5. `Tools → Programmer` → Hardware 选 USB-Blaster → Mode 选 JTAG → `Add File` 选 `output_files\Exp3_CPLD_Slave.pof` → `Start`。
 
 > `clk` 一定要核对：不同开发板晶振接的脚不一样。板上如果只有 25 MHz 也能用，逻辑与频率无关。
@@ -240,13 +226,13 @@ const u16 CHAR_TAB[] = { 0x0000, 0x0004, 0x0008, 0x000A, 0x0055, 0x00AA };
 while (1) {
     g_tx = CHAR_TAB[i];
     SPI_WriteMsg(g_tx, 1);      /* 写一帧：发出这个字符 */
-    SPI_ReadMsg(&g_rx, 1);      /* 读一帧：收回上一条字符的响应 */
+    SPI_ReadMsg(&g_rx, 1);      /* 读一帧：立即收回刚写字符的响应 cmd+1 */
     i = (i + 1) % 6;
     delay_ms(200);
 }
 ```
 
-`g_tx`、`g_rx` 是全局变量，就是为了在调试器里看。注意**读和写是两次独立的 CS 帧**，所以 `g_rx` 读到的是上一条命令的答案；这正是从机“响应晚一帧”的体现。
+`g_tx`、`g_rx` 是全局变量，就是为了在调试器里看。**读和写是两次独立的 CS 帧**：写帧发命令，紧接着的读帧把这条命令的 `cmd+1` 读回来，中间不插别的命令，所以 `g_rx == g_tx + 1`。
 
 ### 3.5 下载与观察
 
@@ -254,7 +240,7 @@ while (1) {
 2. `Flash → Download`（F8）；
 3. 按 `Ctrl+F5` 进调试，把 `g_tx`、`g_rx` 加到 Watch 窗口，`Run`：
    - `g_tx` 每 200 ms 变一次：`0000 → 0004 → 0008 → 000A → 0055 → 00AA`；
-   - `g_rx` 是上一条字符的答案：`0000` 的答案是 `0123`，`0004` 的答案是 `1234`……
+   - `g_rx` 是刚写字符的 `+1`：`0000` 回 `0001`，`0004` 回 `0005`，`000A` 回 `000B`……
    - 如果 `g_rx` 一直是 `FFFF`，先查 MISO 线和共地。
 
 > PC13 同时是板上的 LED2（低电平亮），而它就是 `CS`，所以传输时 LED2 会闪，正常现象。
@@ -266,23 +252,18 @@ while (1) {
 
 | 文件 | 作用 |
 | --- | --- |
-| `tb/spi_master.v` | 主机模型：时序和 `SPI.c` 一样，用 `#` 延时写，内容每帧自加 1 |
+| `tb/spi_master.v` | 主机模型：和 C 一样有 `SPI_WriteData/SPI_ReadData/SPI_WriteMsg/SPI_ReadMsg` 四个任务，内容每条命令自加 1 |
 | `tb/spi_top.v` | 顶层：把主机模型的 `cs/sck/mosi` 接到从机，把 `miso` 接回来 |
-| `tb/tb_spi_top.v` | 给 50 MHz 时钟，跑 12 帧，每帧打印一行 |
+| `tb/tb_spi_top.v` | 给 50 MHz 时钟，跑 12 条命令（24 帧），每条命令打印一行并自检 `rx==cmd+1` |
 
 主机模型的核心就这几行（和 C 一一对应）：
 
 ```verilog
-cs = 1'b0;              #(HALF_NS);      // 对应 SPI_CS_L(); delay_us(2);
-for (i = 0; i < 16; i = i + 1) begin
-    mosi = cmd_now[15 - i];  #(HALF_NS); // ① 摆数据
-    sck = 1'b0;                          // ② 下降沿
-    rx_sh = {rx_sh[14:0], miso};         // ③ 采样
-    #(HALF_NS);
-    sck = 1'b1;                          // ④ 上升沿
-end
-cs = 1'b1;
+SPI_WriteMsg(cmd_now);   // 写一帧：发命令，对应 SPI_WriteMsg()
+SPI_ReadMsg(rx_dat);     // 紧跟读一帧：收回 cmd+1，对应 SPI_ReadMsg()
 ```
+
+两个任务内部再分别调用 `SPI_WriteData()` / `SPI_ReadData()`，一位一位地摆 MOSI、采样 MISO，和 C 代码一一对应。
 
 **为什么不能直接用 STM32 仿真**：ModelSim 只认 Verilog，仿不了 C。但我们要验证的是从机，所以只要主机的时序“照抄”，仿真通过就等于上板通过。
 
@@ -308,33 +289,31 @@ vsim -c work.tb_spi_top -do "run -all; quit -f"
 
 看波形先看总线（现象），再看模块内部（原因）。`do spi_wave.do` 已经按这个顺序分好组。
 
-### 5.1 总览：12 帧，内容自加 1
+### 5.1 总览：12 条命令，每条写一帧 + 读一帧
 
 ![总览](images/wave_overview.png)
 
-- `cs` 12 次低电平，每次 68 µs；
-- `tx_dat` 从 `0000` 一路加到 `000B`；
-- `rx_dat` 依次 `0000 → 0123 → ABAB … 1234 … 2345 … 3456`，每段都比 `tx_dat` 慢一帧；
-- `miso` 上的波形就是这些响应值一位一位发出来的样子。
+- `cs` 一共 24 次低电平（12 写 + 12 读），每次 68 µs；
+- `cmd_now` 从 `0000` 一路加到 `000B`；
+- `rx_dat` 在每个读帧结束时变成 `cmd+1`：`0001 / 0002 / … / 000C`；
+- `resp_valid` 每个读帧末尾给一个脉冲，testbench 在这一刻检查响应。
 
 ### 5.2 一帧 16 位
 
 ![单帧](images/wave_frame.png)
 
-以第 9 帧（`cmd=0009`）为例：
+以第 1 条命令 `0000` 为例：
 
-1. `cs` 拉低后先空半个周期才出现第一个 SCK 下降沿——这半周期是留给从机装载 `shifter_out` 的；
-2. 低电平期间 `sck` 正好 16 个周期；
-3. `mosi` 上是 `0009` 的位序（`0000 0000 0000 1001`，只有最后两位里有 1，所以波形上只有帧尾有两处高电平）；
-4. `miso` 上是上一帧命令 `0008` 的响应 `0x2345`（`0010 0011 0100 0101`）；
-5. `shifter_out` 每个上升沿左移一位：`2345 → 468A → 8D14 → 1A28 → … → 8000`，可以拿计算器验一下 `0x2345 << 1 = 0x468A`；
-6. `bit_cnt` 从 0 数到 16（16 表示已收满），`cs` 上升时清 0。
+1. 写帧：`cs` 拉低后先空半个周期，再走 16 个 SCK；`mosi` 上是 `0000` 的位序（全程为 0）；
+2. 写帧 CS 上升沿：从机把 `shifter_in=0000` 锁存进 `rx_dat`，同时算出 `tx_dat=0001`；
+3. 读帧：`cs` 再次拉低，`shifter_out` 装入 `0001`，每个 SCK 上升沿左移一位，MISO 依次送出 `0001` 的各位；
+4. 读帧结束：`master_rx` 变成 `0001`，`resp_valid` 给一个脉冲，检查 `rx_dat == cmd+1` 通过。
 
 ### 5.3 命令与响应
 
 ![命令响应](images/wave_response.png)
 
-`rx_dat` 在 `cs` 上升沿变成刚收到的命令；同一个沿上 `tx_dat` 换成这条命令的答案，等下一帧 `cs` 拉低时才装进 `shifter_out` 发出去。所以屏幕上看到的永远是“上一条命令的答案”——这是协议决定的，不是错。
+写帧 CS 上升沿：`rx_dat` 锁存命令，`tx_dat` 立刻算出 `cmd+1`；紧跟的读帧 CS 拉低时把 `tx_dat` 装进 `shifter_out` 发出去。`resp_valid` 的每个脉冲对应一条命令的响应到位，响应不再隔帧。
 
 ### 5.4 用波形回答问题
 
@@ -342,8 +321,8 @@ vsim -c work.tb_spi_top -do "run -all; quit -f"
 | --- | --- | --- |
 | 主机按协议发了吗 | `cs` 低 68 µs、期间 16 个 `sck`、`mosi` 在 `sck` 高电平期间变化 | 时序正确，16 位、MSB first |
 | 从机收对了吗 | `slave_rx` 逐帧等于 `cmd`，`bit_cnt` 每帧数到 16 | 16 位完整接收，无丢位错位 |
-| 主机收对了吗 | `master_rx` 依次出现 `0123/1234/2345/3456/ABAB` | 响应表正确 |
-| 为什么晚一帧 | `rx_dat` 变的同时 `tx_dat` 才更新 | 固定一帧流水线延迟 |
+| 主机收对了吗 | 每条命令的 `master_rx` 都等于 `cmd+1`，`RESULT: PASS` | 逐条立即回复正确 |
+| 响应在哪一帧 | 写帧之后的那个读帧，`resp_valid` 拉高时 `rx_dat` 已更新 | 不隔帧 |
 
 ---
 
@@ -367,8 +346,8 @@ vsim -c work.tb_spi_top -do "run -all; quit -f"
 **Q1：从机为什么要打一拍才能检测边沿？**
 `SCK`、`CS` 是主机用 GPIO 拉出来的，相对 50 MHz 时钟是异步的；打一拍既把边沿变成 20 ns 的脉冲，也让可能的亚稳态有时间恢复。
 
-**Q2：`case` 里为什么判断 `shifter_in`，不判断 `rx_dat`？**
-`rx_dat <= shifter_in` 这一拍还没生效，读 `rx_dat` 是旧值，响应会再晚一帧。
+**Q2：为什么用 `shifter_in` 算响应，不判断 `rx_dat`？**
+`rx_dat <= shifter_in` 这一拍还没生效，同一拍读 `rx_dat` 拿到的是旧值。写帧 CS 上升沿直接用 `shifter_in + 16'd1` 算出响应，读帧就能立刻发出去。
 
 **Q3：`bit_cnt < 16` 这个条件能去掉吗？**
 不能。第 16 个下降沿已经收满，后面可能还有多余的时钟边沿（比如主机多打一拍），会把数据挤掉。
@@ -400,4 +379,4 @@ ModelSim 会写绝对路径，运行 `sim\make_project.bat` 重新生成相对�
 | 烧 CPLD | `Tools → Programmer`，JTAG，`.pof` |
 | 跑仿真 | `sim\run_sim.bat` / `sim\run_gui.bat` |
 | 看波形 | 图形界面里 `do spi_wave.do` + `run -all` |
-| 关键数字 | 16 位一帧、半周期 2 µs、帧低 68 µs、帧间 20 µs、57/240 个 LE |
+| 关键数字 | 16 位一帧、半周期 2 µs、帧低 68 µs、帧间 20 µs、12 条命令 24 帧、59/240 个 LE |

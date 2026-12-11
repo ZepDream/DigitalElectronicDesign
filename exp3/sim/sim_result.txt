@@ -1,25 +1,11 @@
-Model Technology ModelSim SE-64 vmap 10.6e Lib Mapping Utility 2018.06 Jun 23 2018
-vmap work work 
-Modifying G:/APP/modeltech64_10.6e/win64/../modelsim.ini
-Model Technology ModelSim SE-64 vlog 10.6e Compiler 2018.06 Jun 23 2018
-Start time: 16:45:00 on Nov 27,2026
-vlog -work work ../rtl/spi_slave.v ../tb/spi_master.v ../tb/spi_top.v ../tb/tb_spi_top.v 
--- Compiling module spi_slave
--- Compiling module spi_master
--- Compiling module spi_top
--- Compiling module tb_spi_top
-
-Top level modules:
-	tb_spi_top
-End time: 16:45:01 on Nov 27,2026, Elapsed time: 0:00:01
-Errors: 0, Warnings: 0
 Reading G:/APP/modeltech64_10.6e/tcl/vsim/pref.tcl
+Reading G:/Programs/Course/DigitalElectronicDesign/exp3/sim/modelsim.tcl
+modelsim.tcl: source/editor encoding = utf-8
 
 10.6e
 
 vsim -c work.tb_spi_top -do "run -all; quit -f" 
-Start time: 16:45:02 on Nov 27,2026
-** Warning: (vsim-8891) All optimizations are turned off because the -novopt switch is in effect. This will cause your simulation to run very slowly. If you are using this switch to preserve visibility for Debug or PLI features please see the User's Manual section on Preserving Object Visibility with vopt.
+Start time: 23:27:58 on Dec 07,2026
 //  ModelSim SE-64 10.6e Jun 23 2018
 Loading work.spi_top
 Loading work.spi_master
@@ -27,23 +13,24 @@ Loading work.spi_slave
 run -all
 --------------------------------------------------------------
  SPI loop-back: 16 bit, MSB first, SCK idle high, ~200 kHz
+ slave replies cmd+1 in the read frame right after each command
 --------------------------------------------------------------
-frame  0 : cmd=0000   slave_rx=0000   master_rx=0000
-frame  1 : cmd=0001   slave_rx=0001   master_rx=0123
-frame  2 : cmd=0002   slave_rx=0002   master_rx=abab
-frame  3 : cmd=0003   slave_rx=0003   master_rx=abab
-frame  4 : cmd=0004   slave_rx=0004   master_rx=abab
-frame  5 : cmd=0005   slave_rx=0005   master_rx=1234
-frame  6 : cmd=0006   slave_rx=0006   master_rx=abab
-frame  7 : cmd=0007   slave_rx=0007   master_rx=abab
-frame  8 : cmd=0008   slave_rx=0008   master_rx=abab
-frame  9 : cmd=0009   slave_rx=0009   master_rx=2345
-frame 10 : cmd=000a   slave_rx=000a   master_rx=abab
-frame 11 : cmd=000b   slave_rx=000b   master_rx=3456
+frame  0 : cmd=0000   master_rx=0001   expect=0001   OK
+frame  1 : cmd=0001   master_rx=0002   expect=0002   OK
+frame  2 : cmd=0002   master_rx=0003   expect=0003   OK
+frame  3 : cmd=0003   master_rx=0004   expect=0004   OK
+frame  4 : cmd=0004   master_rx=0005   expect=0005   OK
+frame  5 : cmd=0005   master_rx=0006   expect=0006   OK
+frame  6 : cmd=0006   master_rx=0007   expect=0007   OK
+frame  7 : cmd=0007   master_rx=0008   expect=0008   OK
+frame  8 : cmd=0008   master_rx=0009   expect=0009   OK
+frame  9 : cmd=0009   master_rx=000a   expect=000a   OK
+frame 10 : cmd=000a   master_rx=000b   expect=000b   OK
+frame 11 : cmd=000b   master_rx=000c   expect=000c   OK
 --------------------------------------------------------------
- 12 frames done
+ RESULT: PASS - 12 frames checked, 0 errors
 --------------------------------------------------------------
 ** Note: $finish    : ../tb/tb_spi_top.v(56)
-   Time: 1200 us  Iteration: 0  Instance: /tb_spi_top
-End time: 16:45:02 on Nov 27,2026, Elapsed time: 0:00:00
+   Time: 3200 us  Iteration: 0  Instance: /tb_spi_top
+End time: 23:27:58 on Dec 07,2026, Elapsed time: 0:00:00
 Errors: 0, Warnings: 1

@@ -20,8 +20,10 @@ module spi_top (
         .cs     (cs),
         .sck    (sck),
         .mosi   (mosi),
-        .tx_dat (),
-        .rx_dat ()
+        .tx_dat     (),
+        .rx_dat     (),
+        .resp_valid (),
+        .resp_cmd   ()
     );
 
     spi_slave u_slave (

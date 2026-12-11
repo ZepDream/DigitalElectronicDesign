@@ -2,7 +2,7 @@
 
 > 主机：**Keil + STM32F103C8T6**，4 个普通 GPIO 模拟 SPI（软件 SPI）
 > 从机：**Quartus + EPM240T100C5**，Verilog 写一个 50 MHz 同步的 SPI 从机
-> 仿真：**ModelSim**，主机模型 + 从机 + 顶层，内容自加 1 跑 12 帧
+> 仿真：**ModelSim**，主机模型 + 从机 + 顶层，内容自加 1 跑 12 条命令（每条写帧 + 读帧）
 > 教程：[教程-零基础完成SPI通信.md](教程-零基础完成SPI通信.md)（原理与代码）
 > 图文操作：[教程-图形界面仿真与断点.md](教程-图形界面仿真与断点.md)（ModelSim / Keil 纯鼠标步骤 + 截图）
 
@@ -37,18 +37,19 @@
 | SCK 频率 | 约 200 kHz（半周期 2 µs） |
 | 一帧 CS 低 | 68 µs（2 + 16×4 + 2） |
 | 帧间 CS 高 | 20 µs |
+| 一条命令 | 写一帧 + 紧跟一帧读，共两帧 |
 
-响应表（从机）：
+响应规则（从机）：**回 `cmd + 1`**。
 
-| 收到 | 下一帧返回 |
+| 收到 | 紧接着的读帧返回 |
 | --- | --- |
-| `0x0000` | `0x0123` |
-| `0x0004` | `0x1234` |
-| `0x0008` | `0x2345` |
-| `0x000A` | `0x3456` |
-| 其它 | `0xABAB` |
+| `0x0000` | `0x0001` |
+| `0x0004` | `0x0005` |
+| `0x0008` | `0x0009` |
+| `0x000A` | `0x000B` |
+| 其它 | `cmd + 1` |
 
-响应固定晚一帧：MISO 在 CS 拉低时就得装好，那一刻 16 位命令还没收完，只能回上一帧的答案。
+每个命令后面紧跟它自己的读帧，中间不插入别的命令：主机写帧发命令，从机在 CS 上升沿算好 `cmd+1`，下一次 CS 拉低（读帧）就把它发出去。
 
 ## 四、目录
 
@@ -99,7 +100,7 @@ wire sck_rise = ~sck_tmp &  sck;
 // 2. 帧首装数据，SCK 边沿收发
 if (cs_fall) begin
     shifter_in  <= 16'h0000;
-    shifter_out <= tx_dat;              // 装上上一帧算好的响应
+    shifter_out <= tx_dat;              // 装上写帧算好的 cmd+1
     bit_cnt     <= 5'd0;
 end
 else begin
@@ -114,16 +115,10 @@ end
 ```
 
 ```verilog
-// 3. 帧尾锁存命令 + 查表准备下一帧
+// 3. 帧尾锁存命令，并立刻算出响应 cmd+1
 if (cs_rise) begin
     rx_dat <= shifter_in;
-    case (shifter_in)
-        16'h0000: tx_dat <= 16'h0123;
-        16'h0004: tx_dat <= 16'h1234;
-        16'h0008: tx_dat <= 16'h2345;
-        16'h000A: tx_dat <= 16'h3456;
-        default : tx_dat <= 16'hABAB;
-    endcase
+    tx_dat <= shifter_in + 16'd1;
 end
 ```
 
@@ -197,79 +192,69 @@ while (1) {
 
 ## 七、仿真
 
-主机模型 `tb/spi_master.v` 的**位级时序**和 `SPI_WriteData()` / `SPI_ReadData()` 一样（16 位、MSB first、SCK 空闲高、下降沿采样），只是用 `#` 延时来写。为了在一帧波形里同时看到收发，仿真主机把“写”和“读”合成一帧；C 程序里则是两个独立函数、两次 CS，学习时更清楚。`spi_top.v` 把主机和从机连起来。
+主机模型 `tb/spi_master.v` 和 C 代码结构一致：`SPI_WriteMsg()` 写一帧、`SPI_ReadMsg()` 紧跟一帧读，任务名也对应 `SPI_WriteData()` / `SPI_ReadData()`。`spi_top.v` 把主机和从机连起来。
 
 ```text
-exp3\sim\run_sim.bat      命令行：编译 + 跑完 12 帧 + 打印结果
+exp3\sim\run_sim.bat      命令行：编译 + 跑 12 条命令 + 逐条检查响应
 exp3\sim\run_gui.bat      图形界面：编译 + 打波形窗口
 ```
 
 运行结果：
 
 ```text
-frame  0 : cmd=0000   slave_rx=0000   master_rx=0000
-frame  1 : cmd=0001   slave_rx=0001   master_rx=0123
-frame  2 : cmd=0002   slave_rx=0002   master_rx=abab
-frame  3 : cmd=0003   slave_rx=0003   master_rx=abab
-frame  4 : cmd=0004   slave_rx=0004   master_rx=abab
-frame  5 : cmd=0005   slave_rx=0005   master_rx=1234
-frame  6 : cmd=0006   slave_rx=0006   master_rx=abab
-frame  7 : cmd=0007   slave_rx=0007   master_rx=abab
-frame  8 : cmd=0008   slave_rx=0008   master_rx=abab
-frame  9 : cmd=0009   slave_rx=0009   master_rx=2345
-frame 10 : cmd=000a   slave_rx=000a   master_rx=abab
-frame 11 : cmd=000b   slave_rx=000b   master_rx=3456
+frame  0 : cmd=0000   master_rx=0001   expect=0001   OK
+frame  1 : cmd=0001   master_rx=0002   expect=0002   OK
+frame  2 : cmd=0002   master_rx=0003   expect=0003   OK
+...
+frame 11 : cmd=000b   master_rx=000c   expect=000c   OK
+RESULT: PASS - 12 frames checked, 0 errors
 ```
 
-- `slave_rx` 每帧都等于 `cmd`：从机 16 位全部收对；
-- `master_rx` 依次出现 `0123 / 1234 / 2345 / 3456 / abab`：四种特殊命令全部命中，其它走 default；
-- 命令 `0000` 的答案 `0123` 出现在第 1 帧，命令 `0004` 的答案 `1234` 出现在第 5 帧——正好晚一帧。
-
-完整记录见 [`sim/sim_result.txt`](sim/sim_result.txt)，仿真到 1200 µs 结束，`vlog` 0 error 0 warning。
+每条命令 `master_rx == cmd + 1`，响应就在紧跟的读帧里拿到，没有隔着别的命令。完整记录见 [`sim/sim_result.txt`](sim/sim_result.txt)，仿真到 3200 µs 结束，`vlog` 0 error 0 warning。
 
 ## 八、波形
 
-### 8.1 总览：12 帧，内容自加 1
+### 8.1 总览：12 条命令，每条写一帧 + 读一帧
 
 ![总览](images/wave_overview.png)
 
-`cs` 有 12 次低电平突发（每次 68 µs），`tx_dat` 从 `0000` 加到 `000B`；`rx_dat` 依次是 `0000 → 0123 → ABAB … → 1234 … → 2345 … → 3456`，每一段都比 `tx_dat` 晚一帧。
+`cs` 一共拉低 **24 次**（12 个写帧 + 12 个读帧，每次 68 µs）；`cmd_now` 从 `0000` 加到 `000B`；`rx_dat` 在每个读帧结束时变成 `cmd+1`，即 `0001 / 0002 / … / 000C`。`resp_valid` 每个读帧末尾给一个高脉冲，testbench 就在这个时刻检查响应。
 
-### 8.2 一帧 16 位
+### 8.2 一条命令的两帧
 
 ![单帧](images/wave_frame.png)
 
-以第 9 帧（`cmd=0009`）为例：`cs` 低 68 µs，期间 `sck` 正好 16 个周期；`mosi` 上是 `0009` 的位序；`miso` 送出的是上一帧命令 `0008` 的响应 `0x2345`；`shifter_out` 每来一个上升沿左移一位（`2345 → 468A → 8D14 → … → 8000`），`bit_cnt` 从 0 数到 16。
+以第 1 条命令 `0000` 为例：写帧 `cs` 低 68 µs、`sck` 16 个周期，`mosi` 上是 `0000` 的位序；写帧结束从机锁存命令并算出 `0001`；紧接着的读帧 `cs` 再低 68 µs，`shifter_out` 把 `0001` 一位一位移到 MISO，`rx_dat` 在帧尾变成 `0001`。`bit_cnt` 每帧都从 0 数到 16。
 
-### 8.3 命令与响应
+### 8.3 命令与响应逐条对应
 
 ![命令响应](images/wave_response.png)
 
-`rx_dat` 在 `cs` 上升沿更新为刚收到的命令；同一个沿上 `tx_dat` 换成新命令对应的响应，等下一帧 `cs` 拉低时被装进 `shifter_out` 发出去——这就是“晚一帧”的由来。
+`resp_valid` 的每个脉冲对应一条命令的响应到位：`cmd_now=0000 → rx_dat=0001`、`cmd_now=0001 → rx_dat=0002`。响应就在写帧之后的那一个读帧里，不再隔着别的命令。
 
 ## 九、上板
 
 1. Quartus 打开 `cpld/Exp3_CPLD_Slave.qpf` → 核对 `clk` 引脚 → `Start Compilation` → Programmer 里烧 `.pof`（JTAG）；
 2. 按第二节的表连 4 根线 + GND；
 3. Keil 打开 `master_stm32/Exp3_SPI.uvprojx` → `Build`（0 error）→ 下载；
-4. Keil 里 `Debug` 运行，把 `g_tx`、`g_rx` 加到 Watch 窗口：`g_tx` 每 200 ms 变一次，`g_rx` 是上一条字符对应的响应。
+4. Keil 里 `Debug` 运行，把 `g_tx`、`g_rx` 加到 Watch 窗口：`g_tx` 每 200 ms 变一次，`g_rx` 就是刚写字符的 `+1` 响应。
 
 | 现象 | 原因 |
 | --- | --- |
 | `g_rx` 一直是 `FFFF` | MISO 没接 / CPLD 没上电 / 没共地 |
 | `g_rx` 一直是 `0000` | `CS`、`SCK` 没到从机，或 MISO 被拉低 |
-| `g_rx` 有数但和表不符 | 两边响应表不一致（`spi_slave.v` 的 `case`） |
+| `g_rx` 不是 `g_tx+1` | `spi_slave.v` 里的 `tx_dat <= shifter_in + 16'd1` 被改掉了，或读帧没紧跟写帧 |
 
 ## 十、结论
 
 1. 主机用 4 个 GPIO 实现了 16 位、MSB first、SCK 空闲高的 SPI 时序，能连续输出自定义字符并收回从机数据；
-2. 从机用打一拍的方式得到 `cs`/`sck` 的边沿脉冲，在 SCK 两个边沿上同时收发，在 CS 上升沿锁存命令并查表应答；
-3. 仿真 12 帧：从机每帧都收到正确命令，主机的 `master_rx` 依次出现 `0123/1234/2345/3456/ABAB`，证明**系统已正常工作、从机能正确响应主机命令**；
-4. Quartus 综合 57/240 逻辑单元（24%），50 MHz 下 setup 裕量 +10.3 ns。
+2. 从机用打一拍的方式得到 `cs`/`sck` 的边沿脉冲，在 SCK 两个边沿上同时收发，在 CS 上升沿锁存命令并立即算出 `cmd+1`；
+3. 仿真 12 条命令：每条的 `master_rx` 都等于 `cmd+1`（`RESULT: PASS - 12 frames checked, 0 errors`），证明**每个命令都拿到了自己的响应**；
+4. Quartus 综合 59/240 逻辑单元（25%），50 MHz 下 setup 裕量 +11.0 ns。
 
 ## 十一、备注
 
-- 课件里从机的 `tx_dat` 是 32 位、写成 `32'h01230123` 这种高低半字相同的值，而真正上总线的只有 16 位；本实验直接定义成 16 位（`0x0123`），数值和课件传的那 16 位一致，省掉永远发不出去的高半字。
+- 本实验按你的要求在写帧结束就把响应算成 `cmd+1`，读帧紧跟写帧；这样每个命令都有自己对应的回复，不再出现“隔一条命令才回”的情况。
 - 课件第 9 页提到“`cs` 和 `cs_tmp` 之间设计延迟，以确保……”：本实验把这个延迟做在主机侧——`CS` 拉低后先等半个周期再发第一个 SCK，从机有充分时间装载 `shifter_out`。
 - 从机没有复位脚：寄存器写了初值，MAX II 上电即为 0，`ModelSim` 也从 0 开始。
 - 源文件编码：**全部 UTF-8，无 BOM**，仓库和工作区一致，git 不做任何转码。

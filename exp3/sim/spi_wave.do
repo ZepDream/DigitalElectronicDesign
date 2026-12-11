@@ -27,6 +27,8 @@ add wave -noupdate -divider {Master}
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/tx_dat
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/rx_dat
 add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/cmd_now
+add wave -noupdate /tb_spi_top/dut/u_master/resp_valid
+add wave -noupdate -radix hexadecimal /tb_spi_top/dut/u_master/resp_cmd
 
 # ---- 第四组：从机边沿检测 ----
 # 四个脉冲都是一个时钟宽，说明一个真实边沿只被响应一次

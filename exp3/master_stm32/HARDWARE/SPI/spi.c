@@ -143,8 +143,9 @@ void SPI_WriteMsg(uint16_t CD, uint16_t ByteAmt)
   * @param  Dat    ：存放结果的数组
   * @param  ByteAmt ：要读多少个 16 位数据
   * @note   读也是独立的一帧：CS 拉低 → 16 个 SCK → CS 拉高。
-  *         从机在 CS 拉低时已经把“上一帧命令的响应”装进输出移位寄存器，
-  *         所以读到的不是本帧命令的响应，而是上一条命令的响应。
+  *         从机在写帧 CS 上升沿锁存命令 cmd 并算出响应 cmd+1；紧接着的
+  *         读帧 CS 拉低时把这个响应装进输出移位寄存器发出去，所以读到的
+  *         就是刚刚写入命令的响应（不隔帧）。
   */
 void SPI_ReadMsg(uint16_t *Dat, uint16_t ByteAmt)
 {

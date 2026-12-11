@@ -1,12 +1,11 @@
 `timescale 1ns / 1ps
 //=============================================================================
-// tb_spi_top.v —— testbench：给时钟，跑 12 帧，把每帧的命令和响应打印出来
+// tb_spi_top.v —— testbench：给时钟，跑 12 个命令，逐条检查响应是不是 cmd+1
 //
-//   主机每帧自加 1：0x0000、0x0001 …… 0x000B
-//   从机在收到 0x0000 / 0x0004 / 0x0008 / 0x000A 时分别回
-//   0x0123 / 0x1234 / 0x2345 / 0x3456，其它回 0xABAB，且固定晚一帧。
+//   主机每个命令都用「写一帧 + 紧跟一个读帧」完成，中间不插入别的命令。
+//   从机响应规则：回 cmd + 1。
 //
-//   注意：$display 的内容一律用英文。ModelSim 的控制台按本地代码页解码，
+//   注意：$display 的内容一律用英文。ModelSim 控制台按本地代码页解码，
 //   源文件里的中文注释没问题，但中文打印出来会是乱码。
 //=============================================================================
 module tb_spi_top;
@@ -26,32 +25,33 @@ module tb_spi_top;
     );
 
     //------------------------------------------------------------------
-    // 每帧结束（CS 上升沿）打印一次。
-    //   started 用来跳过 0 时刻 cs 由 x 变 1 的那次“假上升沿”；
-    //   #100 是等从机把 rx_dat / tx_dat 更新完再打印。
+    // 读帧结束时 resp_valid 拉高一次，此时 rx_dat 就是当前命令的响应。
     //------------------------------------------------------------------
-    integer frame   = 0;
-    reg     started = 1'b0;
+    integer    frame   = 0;
+    integer    errors  = 0;
+    reg [15:0] expected;
 
-    always @(negedge cs)
-        started <= 1'b1;
+    always @(posedge dut.u_master.resp_valid) begin
+        #100;
+        expected = dut.u_master.resp_cmd + 16'd1;
+        if (dut.u_master.rx_dat !== expected)
+            errors = errors + 1;
 
-    always @(posedge cs) begin
-        if (started) begin
-            #100;
-            $display("frame %2d : cmd=%04h   slave_rx=%04h   master_rx=%04h",
-                     frame, dut.u_master.cmd_now, dut.u_slave.rx_dat, dut.u_master.rx_dat);
-            frame = frame + 1;
-        end
+        $display("frame %2d : cmd=%04h   master_rx=%04h   expect=%04h   %s",
+                 frame, dut.u_master.resp_cmd, dut.u_master.rx_dat, expected,
+                 (dut.u_master.rx_dat === expected) ? "OK" : "NG");
+        frame = frame + 1;
     end
 
     initial begin
         $display("--------------------------------------------------------------");
         $display(" SPI loop-back: 16 bit, MSB first, SCK idle high, ~200 kHz");
+        $display(" slave replies cmd+1 in the read frame right after each command");
         $display("--------------------------------------------------------------");
-        #1_200_000;             // 12 帧约 1056 us，多留一点余量
+        #3_200_000;             // 12 个命令 × 2 帧 ≈ 2832 us，多留一点余量
         $display("--------------------------------------------------------------");
-        $display(" %0d frames done", frame);
+        $display(" RESULT: %s - %0d frames checked, %0d errors",
+                 (errors == 0) ? "PASS" : "FAIL", frame, errors);
         $display("--------------------------------------------------------------");
         $finish;
     end

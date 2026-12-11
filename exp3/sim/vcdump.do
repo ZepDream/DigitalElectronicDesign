@@ -12,8 +12,10 @@ vcd add /tb_spi_top/cs
 vcd add /tb_spi_top/sck
 vcd add /tb_spi_top/mosi
 vcd add /tb_spi_top/miso
+vcd add /tb_spi_top/dut/u_master/cmd_now
 vcd add /tb_spi_top/dut/u_master/tx_dat
 vcd add /tb_spi_top/dut/u_master/rx_dat
+vcd add /tb_spi_top/dut/u_master/resp_valid
 vcd add /tb_spi_top/dut/u_slave/shifter_in
 vcd add /tb_spi_top/dut/u_slave/shifter_out
 vcd add /tb_spi_top/dut/u_slave/bit_cnt
